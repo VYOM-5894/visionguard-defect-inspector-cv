@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionGuard v3.0 — Visual Defect Inspector</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <div>
+            <h1>VISIONGUARD <span class="ver-tag">3.0</span></h1>
+            <p class="subtitle">Surface Defect &amp; ONNX AI</p>
+          </div>
+        </div>
+        <div id="health-pill" class="status-pill"><span class="dot"></span><span id="health-text">Connecting...</span></div>
+      </div>
+      <nav class="rail-nav" role="tablist">
+        <button type="button" class="nav-tab active" data-tab="inspect"><span>Inspect</span><kbd class="nav-key">1</kbd></button>
+        <button type="button" class="nav-tab" data-tab="benchmark"><span>Batch &amp; ONNX</span><kbd class="nav-key">2</kbd></button>
+        <button type="button" class="nav-tab" data-tab="model"><span>Model Card</span><kbd class="nav-key">3</kbd></button>
+        <button type="button" class="nav-tab" data-tab="glossary"><span>Glossary</span><kbd class="nav-key">4</kbd></button>
+      </nav>
+      <div class="sidebar-footer">
+        <a class="rail-link" href="/docs" target="_blank" rel="noopener"><span>Swagger API Docs</span><span>↗</span></a>
+        <p class="shortcut-note">Keys <kbd>1</kbd>–<kbd>4</kbd> switch views</p>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="workspace-header">
+        <div>
+          <h2 id="view-title">Surface Inspection</h2>
+          <p id="view-subtitle" class="subtitle">Upload images or test samples with QA confidence gating, Grad-CAM &amp; FAISS</p>
+        </div>
+        <span id="engine-pill" class="status-pill">Engine: —</span>
+      </header>
+
+      <section id="tab-inspect" class="tab-panel active">
+        <div class="grid-symmetric">
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-header">
+                <h3>Image Input</h3>
+                <div class="presets">
+                  <button type="button" class="preset-btn" data-sample="clean">Clean</button>
+                  <button type="button" class="preset-btn" data-sample="scratch">Scratch</button>
+                  <button type="button" class="preset-btn" data-sample="crack">Crack</button>
+                  <button type="button" class="preset-btn" data-sample="pit">Pit</button>
+                </div>
+              </div>
+              <label id="dropzone" class="dropzone">
+                <input id="file-input" type="file" accept="image/*" hidden />
+                <span class="dropzone-title">Drop an image here or click to upload</span>
+                <span class="dropzone-sub">RGB PNG/JPG resized to 128×128 &amp; normalized</span>
+              </label>
+              <div class="policy-box">
+                <div class="policy-top">
+                  <span class="field-hint">QA Confidence Gate</span>
+                  <strong id="gate-readout" class="muted-tag">70%</strong>
+                </div>
+                <input id="gate-slider" type="range" min="0.50" max="0.95" step="0.05" value="0.70" style="width:100%;accent-color:#fff;" />
+              </div>
+              <p id="inspect-error" class="error-banner" hidden></p>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header"><h3>Visual Input vs. Grad-CAM</h3><span class="muted-tag">Where CNN Looked</span></div>
+              <div class="img-pair">
+                <div class="img-box"><span class="field-hint">Original (128×128)</span><img id="orig-img" alt="Original patch" /></div>
+                <div class="img-box"><span class="field-hint">Grad-CAM Heatmap</span><img id="cam-img" alt="Grad-CAM overlay" /></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-header"><h3>Prediction &amp; QA Gate</h3><span id="pred-badge" class="decision-badge neutral">—</span></div>
+              <div class="metric-row">
+                <div><p class="metric-label">Confidence</p><p id="conf-val" class="metric-value">—</p></div>
+                <div class="tier-box"><p class="metric-label">QA Decision</p><p id="qa-val" class="tier-value">—</p></div>
+              </div>
+              <ul id="probs-list" class="reasons-list"></ul>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header"><h3>Top-3 Visually Similar Cases</h3><span class="muted-tag">FAISS Cosine</span></div>
+              <div id="sim-list" class="kv-list"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-benchmark" class="tab-panel">
+        <div class="kpi-grid">
+          <div class="kpi-card"><span class="metric-label">PyTorch FP32 (ms)</span><strong id="b-pt-ms" class="kpi-val">—</strong></div>
+          <div class="kpi-card"><span class="metric-label">ONNX FP32 (ms)</span><strong id="b-fp32-ms" class="kpi-val">—</strong></div>
+          <div class="kpi-card"><span class="metric-label">ONNX INT8 (ms)</span><strong id="b-int8-ms" class="kpi-val">—</strong></div>
+          <div class="kpi-card"><span class="metric-label">INT8 Size (KB)</span><strong id="b-size" class="kpi-val">—</strong></div>
+        </div>
+        <div class="grid-symmetric">
+          <section class="panel">
+            <div class="panel-header">
+              <h3>Batch QA Sweep</h3>
+              <button type="button" id="batch-sample-btn" class="preset-btn">Sweep 4 Samples</button>
+            </div>
+            <label class="dropzone" style="padding:18px;margin-bottom:12px;">
+              <input id="batch-files" type="file" accept="image/*" multiple hidden />
+              <span class="dropzone-title">Upload multiple images for batch QA</span>
+            </label>
+            <pre id="batch-pre" class="code-block">Click "Sweep 4 Samples" or upload images.</pre>
+          </section>
+          <section class="panel">
+            <div class="panel-header"><h3>Confusion Matrix &amp; ONNX Parity</h3></div>
+            <pre id="cm-pre" class="code-block" style="margin-bottom:12px;">—</pre>
+            <div id="onnx-kv" class="kv-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="tab-model" class="tab-panel">
+        <div class="grid-symmetric">
+          <section class="panel"><div class="panel-header"><h3>Architecture &amp; Accuracy</h3></div><div id="mc-kv" class="kv-list"></div></section>
+          <section class="panel"><div class="panel-header"><h3>Training Strategy</h3></div><div class="kv-list">
+            <div class="kv-row"><span>Backbone</span><strong>MobileNetV3-Small</strong></div>
+            <div class="kv-row"><span>Stage 1</span><strong>Head Warmup (Frozen BN)</strong></div>
+            <div class="kv-row"><span>Stage 2</span><strong>Top-2 Blocks Differential LR</strong></div>
+            <div class="kv-row"><span>Edge Runtime</span><strong>ONNX Runtime INT8</strong></div>
+          </div></section>
+        </div>
+      </section>
+
+      <section id="tab-glossary" class="tab-panel">
+        <div class="grid-symmetric">
+          <section class="panel"><div class="panel-header"><h3>Vision &amp; Model Terms</h3></div><dl class="glossary-list">
+            <div class="glossary-item"><dt>QA Confidence Gate</dt><dd>Flags predictions below threshold as UNCERTAIN_REVIEW instead of auto-passing/rejecting.</dd></div>
+            <div class="glossary-item"><dt>Grad-CAM</dt><dd>Highlights the exact pixels in the image driving the CNN prediction.</dd></div>
+            <div class="glossary-item"><dt>FAISS Cosine Search</dt><dd>Matches the 576-dim embedding against historical inspections.</dd></div>
+          </dl></section>
+          <section class="panel"><div class="panel-header"><h3>Optimization Terms</h3></div><dl class="glossary-list">
+            <div class="glossary-item"><dt>ONNX Export</dt><dd>Portable inference graph removing PyTorch training overhead on CPU.</dd></div>
+            <div class="glossary-item"><dt>INT8 Quantization</dt><dd>Compresses weights to 8-bit integers for smaller model footprint.</dd></div>
+          </dl></section>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

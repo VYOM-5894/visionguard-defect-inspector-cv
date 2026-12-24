@@ -1,0 +1,8 @@
+seed: 42
+n_per_class: 60
+image_size: 128
+batch_size: 24
+stage1_epochs: 4
+stage2_epochs: 4
+unfreeze_blocks: 2
+artifact_dir: artifacts
